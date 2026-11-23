@@ -185,7 +185,14 @@ export default function SettlementPage() {
       if (!user) { router.push('/settlement/login'); return }
       const { data: g } = await supabase
         .from('freelance_groomers').select('id, name').eq('email', user.email!).maybeSingle()
-      if (!g) { router.push('/settlement/login?error=not_registered'); return }
+      if (!g) {
+        // 미용사가 아닌 정산 관리자 → 관리자 정산 화면으로
+        const { data: admin } = await supabase
+          .from('freelance_settlement_admins').select('user_id').eq('user_id', user.id).maybeSingle()
+        if (admin) { router.replace('/admin/settlement'); return }
+        router.push('/settlement/login?error=not_registered')
+        return
+      }
       setGroomer(g)
       await fetchSales(g.id)
       setLoading(false)

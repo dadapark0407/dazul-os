@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/utils/supabase/client'
 
@@ -13,6 +13,13 @@ export default function GroomerLoginPage() {
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+
+  // /settlement 에서 미등록 계정으로 돌아온 경우 안내
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('error') === 'not_registered') {
+      setError('정산 미용사로 등록되지 않은 계정입니다. 매장에 문의해 주세요.')
+    }
+  }, [])
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault()

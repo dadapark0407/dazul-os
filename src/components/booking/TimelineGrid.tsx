@@ -641,13 +641,18 @@ export default function TimelineGrid({
                   }
 
                   for (const a of colAppts) {
-                    const offset = hhmmToOffsetMin(isoToKstHHMM(a.start_at))
+                    const rawOffset = hhmmToOffsetMin(isoToKstHHMM(a.start_at))
+                    // 영업 시작(11:00) 전에 시작하는 예약은 11:00부터 잘라서 표시
+                    // (시간 라벨은 실제 시작 시각 그대로)
+                    const offset = Math.max(0, rawOffset)
+                    const durationMin = a.duration_min - (offset - rawOffset)
+                    if (durationMin <= 0) continue
                     entries.push({
                       kind: 'appt',
                       id: a.id,
                       appt: a,
                       offset,
-                      durationMin: a.duration_min,
+                      durationMin,
                     })
                   }
 
