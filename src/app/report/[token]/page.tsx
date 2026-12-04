@@ -1,4 +1,6 @@
 import { Suspense, type ComponentProps } from 'react'
+import type { Metadata } from 'next'
+import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { createClient } from '@supabase/supabase-js'
 import ReportClient from './ReportClient'
@@ -9,6 +11,28 @@ type ReportPayload = {
   guardian: { name: string | null }
   pets: { id: string; name: string | null; breed: string | null }[]
   records: ComponentProps<typeof ReportClient>['records']
+}
+
+// 시즌 링크 미리보기(카카오톡 등) — 12월: 크리스마스 / 1월: 겨울, 그 외 기간은 기존 기본값 그대로.
+// 이미지는 public/report-og/ (미들웨어 matcher 에서 제외되는 경로) 에 있다.
+export async function generateMetadata(): Promise<Metadata> {
+  const month = Number(
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date()).split('-')[1],
+  )
+  const image = month === 12 ? 'christmas.png' : month === 1 ? 'winter.png' : null
+  if (!image) return {}
+
+  const h = await headers()
+  const host = h.get('x-forwarded-host') ?? h.get('host')
+  if (!host) return {}
+  const proto = h.get('x-forwarded-proto') ?? 'https'
+
+  return {
+    openGraph: {
+      title: 'SALON DE DAZUL · Wellness Care Journal',
+      images: [{ url: `${proto}://${host}/report-og/${image}`, width: 1200, height: 630 }],
+    },
+  }
 }
 
 function getSupabase() {

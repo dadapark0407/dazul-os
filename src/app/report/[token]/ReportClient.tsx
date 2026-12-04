@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useParams, useSearchParams, useRouter } from 'next/navigation'
+import { useSeason, SeasonHeaderDecor, SeasonGreeting, WinterCare, SEASON_HEADER } from '@/components/report/HolidayDecor'
 
 // ─── 다국어 ───
 type Lang = 'ko' | 'en' | 'ja'
@@ -286,7 +287,7 @@ const SH = ({ children }: { children: string }) => (
 )
 
 // ─── 기록 카드 ───
-function RecordCard({ rec, expanded, onToggle, lang, productSummaryMap, productCategoryMap, trMap, fullDate = false }: { rec: Rec; expanded: boolean; onToggle: () => void; lang: Lang; productSummaryMap: Record<string, string>; productCategoryMap: Record<string, string>; trMap: Record<string, string>; fullDate?: boolean }) {
+function RecordCard({ rec, expanded, onToggle, lang, productSummaryMap, productCategoryMap, trMap, fullDate = false, hideHomeCare = false }: { rec: Rec; expanded: boolean; onToggle: () => void; lang: Lang; productSummaryMap: Record<string, string>; productCategoryMap: Record<string, string>; trMap: Record<string, string>; fullDate?: boolean; hideHomeCare?: boolean }) {
   const t = T[lang]
   const rawSvc = rec.service ?? rec.service_type ?? null
   // tSvc/tSpa는 정적 매핑값 처리 → 자유입력 값은 trMap으로 추가 번역
@@ -571,7 +572,8 @@ function RecordCard({ rec, expanded, onToggle, lang, productSummaryMap, productC
           )}
 
           {/* HOME CARE */}
-          {tips.length > 0 && (
+          {/* 시즌 기간에는 숨김 — 겨울 홈케어/살롱 케어 카드가 대신 노출됨 */}
+          {!hideHomeCare && tips.length > 0 && (
             <div style={{ marginTop: 28 }}>
               <SH>{t.homeCare}</SH>
               {tips.map((tip, i) => (
@@ -604,6 +606,10 @@ export default function ReportClient({
 }) {
   const [lang, setLang] = useLang()
   const t = T[lang]
+  // 시즌 장식 (12월: 크리스마스 / 1월: 겨울 — 자동 전환, 그 외 기간은 null)
+  const season = useSeason()
+  // 헤더 글자색 — 시즌에는 버건디 배경 위 밝은 색
+  const H = season ? { text: SEASON_HEADER.text, sub: SEASON_HEADER.sub } : { text: C.text, sub: C.sub }
   // 선택된 반려견 — 기본: 최신 레코드의 pet_id (가장 최근 방문한 아이)
   const [activePetId, setActivePetId] = useState<string | null>(records[0]?.pet_id ?? null)
   const [expandedId, setExpandedId] = useState<string | number | null>(records[0]?.id ?? null)
@@ -701,8 +707,8 @@ export default function ReportClient({
     <div style={{ minHeight: '100vh', background: C.bg, paddingBottom: 80 }}>
 
       {/* ═══ 헤더 ═══ */}
-      <header style={{ background: C.cream, position: 'relative', borderBottom: `1px solid ${C.gold}` }}>
-        <div style={{ position: 'absolute', top: 16, right: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
+      <header style={{ background: season ? C.bg : C.cream, position: 'relative', borderBottom: season ? 'none' : `1px solid ${C.gold}` }}>
+        <div style={{ position: 'absolute', top: 16, right: 16, zIndex: 2, display: 'flex', alignItems: 'center', gap: 12 }}>
           {/* 언어 전환 */}
           {(['KO', 'EN', 'JA'] as const).map((l) => {
             const key = l.toLowerCase() as Lang
@@ -715,7 +721,7 @@ export default function ReportClient({
                 style={{
                   fontSize: 10, letterSpacing: '0.15em', fontWeight: 300, padding: 0,
                   background: 'none', border: 'none', cursor: 'pointer',
-                  color: active ? C.text : C.sub,
+                  color: active ? H.text : H.sub,
                   borderBottom: active ? `1px solid ${C.gold}` : '1px solid transparent',
                   paddingBottom: 2, transition: 'all 0.3s ease',
                 }}
@@ -726,27 +732,30 @@ export default function ReportClient({
           })}
         </div>
 
-        <div className="mx-auto max-w-[480px] text-center" style={{ padding: '60px 24px 48px' }}>
+        {/* 시즌에는 이 영역만 버건디 배경 + 장식 (반려견 전환 탭은 기존 그대로) */}
+        <div style={season ? { position: 'relative', background: SEASON_HEADER.bg } : undefined}>
+        {season && <SeasonHeaderDecor season={season} />}
+        <div className="mx-auto max-w-[480px] text-center" style={{ position: 'relative', padding: season ? '60px 24px 104px' : '60px 24px 48px' }}>
           {/* 로고 */}
-          <p style={{ fontSize: 10, letterSpacing: '0.4em', fontWeight: 300, color: C.sub }}>
+          <p style={{ fontSize: 10, letterSpacing: '0.4em', fontWeight: 300, color: H.sub }}>
             SALON DE DAZUL
           </p>
 
           {/* 골드 라인 */}
           <div className="mx-auto" style={{ width: 32, height: 1, background: C.gold, margin: '16px auto' }} />
 
-          <p style={{ fontSize: 12, fontStyle: 'italic', letterSpacing: '0.2em', color: C.sub }}>
-            Wellness Care Journal
+          <p style={{ fontSize: 12, fontStyle: 'italic', letterSpacing: '0.2em', color: season === 'christmas' ? C.gold : H.sub }}>
+            {season === 'christmas' ? 'Christmas Edition' : 'Wellness Care Journal'}
           </p>
 
           {/* 반려견 이름 */}
-          <h1 style={{ fontSize: 48, fontWeight: 200, letterSpacing: '0.1em', color: C.text, lineHeight: 1.1, marginTop: 32 }}>
+          <h1 style={{ fontSize: 48, fontWeight: 200, letterSpacing: '0.1em', color: H.text, lineHeight: 1.1, marginTop: 32 }}>
             {petName}
           </h1>
 
           {/* 날짜 */}
           {latest?.visit_date && (
-            <p style={{ fontSize: 11, color: C.sub, letterSpacing: '0.2em', marginTop: 20 }}>
+            <p style={{ fontSize: 11, color: H.sub, letterSpacing: '0.2em', marginTop: 20 }}>
               {fmtShort(latest.visit_date)}
             </p>
           )}
@@ -770,8 +779,8 @@ export default function ReportClient({
             const diffRounded = diff !== null ? Math.round(diff * 10) / 10 : null
             return (
               <div style={{ marginTop: 16, display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 10 }}>
-                <span style={{ fontSize: 10, color: '#8A8A7A', letterSpacing: '0.15em' }}>체중</span>
-                <span style={{ fontSize: 16, fontWeight: 500, color: '#1A1A1A', letterSpacing: '0.05em' }}>
+                <span style={{ fontSize: 10, color: H.sub, letterSpacing: '0.15em' }}>체중</span>
+                <span style={{ fontSize: 16, fontWeight: 500, color: H.text, letterSpacing: '0.05em' }}>
                   {latest.weight} kg
                 </span>
                 {diffRounded !== null && diffRounded !== 0 && (
@@ -788,6 +797,7 @@ export default function ReportClient({
               </div>
             )
           })()}
+        </div>
         </div>
 
         {/* 다견 가정 — 반려견 전환 탭 */}
@@ -865,7 +875,9 @@ export default function ReportClient({
               productSummaryMap={productSummaryMap}
               productCategoryMap={productCategoryMap}
               trMap={trMap}
+              hideHomeCare={!!season}
             />
+            {season && <WinterCare lang={lang} />}
           </>
         )}
 
@@ -907,17 +919,20 @@ export default function ReportClient({
                 productSummaryMap={productSummaryMap}
                 productCategoryMap={productCategoryMap}
                 trMap={trMap}
+                hideHomeCare={!!season}
                 fullDate
               />
             ))}
           </>
         )}
 
+        {season && <SeasonGreeting season={season} lang={lang} />}
+
         {/* Signoff — 항상 하단 고정 */}
         <div
           style={{
             textAlign: 'center',
-            marginTop: 48,
+            marginTop: season ? 8 : 48,
             padding: '32px 24px 16px',
             fontSize: 11,
             color: '#8A8A7A',
