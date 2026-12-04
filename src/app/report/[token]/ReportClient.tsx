@@ -700,6 +700,10 @@ export default function ReportClient({
     : records
   const latest = filtered[0]
   const past = filtered.slice(1)
+  // 겨울 케어 카드는 시즌 기간 + 최신 방문일이 12월·1월일 때만 홈케어 자리에 노출.
+  // 그 외(가을 방문 기록, 지난 기록)는 스태프가 남긴 원래 홈케어 팁을 그대로 보여준다.
+  const latestMonth = latest?.visit_date ? Number(latest.visit_date.slice(5, 7)) : 0
+  const showWinterCare = !!season && (latestMonth === 12 || latestMonth === 1)
   const currentPet = pets.find((p) => p.id === activePetId)
   const petName = currentPet?.name ?? latest?.pet_name ?? '반려견'
 
@@ -875,9 +879,9 @@ export default function ReportClient({
               productSummaryMap={productSummaryMap}
               productCategoryMap={productCategoryMap}
               trMap={trMap}
-              hideHomeCare={!!season}
+              hideHomeCare={showWinterCare}
             />
-            {season && <WinterCare lang={lang} />}
+            {showWinterCare && <WinterCare lang={lang} />}
           </>
         )}
 
@@ -919,7 +923,6 @@ export default function ReportClient({
                 productSummaryMap={productSummaryMap}
                 productCategoryMap={productCategoryMap}
                 trMap={trMap}
-                hideHomeCare={!!season}
                 fullDate
               />
             ))}
